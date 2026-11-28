@@ -204,6 +204,8 @@ docker compose --profile openwa down
      -d '{"name": "rabkaera-demo"}'
    ```
 
+   *(If the session already exists — HTTP `409 Conflict` — retrieve its existing `"id"` UUID with `curl -s http://127.0.0.1:2785/api/sessions -H "X-API-Key: $OPENWA_KEY"`.)*
+
    Copy the returned `"id"` UUID (`<SESSION_ID>`), then start the session and fetch the QR code:
 
    ```bash
