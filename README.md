@@ -29,7 +29,7 @@ RAG-powered Customer Service and Sales reply co-pilot. The system indexes intern
 
 1. **Standalone Web App (`/`)**: Split-screen workspace with Server-Sent Events (SSE) streaming, session-based multi-turn memory, automatic local PII masking (Indonesian phone numbers, emails, 16-digit IDs), and a Knowledge Base tab for multi-file PDF/text indexing.
 2. **Chrome Extension (`chrome-extension/`)**: Manifest V3 Side Panel for WhatsApp Web (`https://web.whatsapp.com`). Reads active chat bubbles from the DOM and appends selected drafts directly into the WhatsApp message box without clearing typed text.
-3. **Omnichannel Live Inbox (`/crm-demo`)**: Unified 3-column inbox merging live incoming messages from **WhatsApp (OpenWA)**, **Instagram DM (Meta API)**, and **Email (IMAP/SMTP)** alongside a simulated demo mode (`WA`, `IG`, `Webchat`). Every incoming customer message triggers an automatic Whisper AI card with two reply options (`Option 1` friendly, `Option 2` concise), source citations, and an optional admin note when information is missing from the Knowledge Base.
+3. **Omnichannel Live Inbox (`/crm-demo`)**: Unified 3-column inbox merging live incoming messages from **WhatsApp (OpenWA)**, **Instagram DM (Meta API)**, and **Email (IMAP/SMTP)** alongside a simulated demo mode (`WA`, `IG`, `Email`). Every incoming customer message triggers an automatic Whisper AI card with two reply options (`Option 1` friendly, `Option 2` concise), source citations, and an optional admin note when information is missing from the Knowledge Base.
 
 ---
 

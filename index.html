@@ -552,8 +552,8 @@
                 tracker.appendChild(item);
             });
 
-            let suksesCount = 0;
-            let gagalCount = 0;
+            let successCount = 0;
+            let failedCount = 0;
 
             for (let i = 0; i < files.length; i++) {
                 const file = files[i];
@@ -577,7 +577,7 @@
                     const data = await res.json();
                     if (!res.ok) throw new Error(data.detail || "Failed to process file");
 
-                    suksesCount++;
+                    successCount++;
                     if (itemStatus) {
                         itemStatus.innerHTML = `<span class="text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded text-[10px]">Saved</span>`;
                     }
@@ -586,7 +586,7 @@
                         itemRow.classList.add("border-emerald-200", "bg-emerald-50/40");
                     }
                 } catch (err) {
-                    gagalCount++;
+                    failedCount++;
                     if (itemStatus) {
                         itemStatus.innerHTML = `<span class="text-rose-600 font-semibold bg-rose-50 border border-rose-200 px-2 py-0.5 rounded text-[10px]" title="${err.message}">Failed</span>`;
                     }
@@ -604,12 +604,12 @@
             spinner.classList.add("hidden");
             if (closeBtn) closeBtn.classList.remove("hidden");
 
-            if (gagalCount === 0) {
-                progressTitle.innerHTML = `<span class="text-emerald-700 font-bold">Done: All ${suksesCount} file(s) saved.</span>`;
-                showKbStatus(`Success: ${suksesCount} file(s) indexed into the vector database.`);
+            if (failedCount === 0) {
+                progressTitle.innerHTML = `<span class="text-emerald-700 font-bold">Done: All ${successCount} file(s) saved.</span>`;
+                showKbStatus(`Success: ${successCount} file(s) indexed into the vector database.`);
             } else {
-                progressTitle.innerHTML = `<span class="text-amber-700 font-bold">Done: ${suksesCount} succeeded, ${gagalCount} failed.</span>`;
-                showKbStatus(`Finished: ${suksesCount} succeeded, ${gagalCount} failed. Check the list above.`, true);
+                progressTitle.innerHTML = `<span class="text-amber-700 font-bold">Done: ${successCount} succeeded, ${failedCount} failed.</span>`;
+                showKbStatus(`Finished: ${successCount} succeeded, ${failedCount} failed. Check the list above.`, true);
             }
 
             selectedFilesQueue = [];
