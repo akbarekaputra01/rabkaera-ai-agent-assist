@@ -1,0 +1,14 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.gitignore
+chrome-extension/
+.env
+knowledges-rabkaera/
+*.egg-info/
+dist/
+build/
+.DS_Store
+openwa_data/

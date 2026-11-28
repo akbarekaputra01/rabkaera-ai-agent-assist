@@ -1,0 +1,24 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./db_klien:/app/db_klien
+      - ./storage:/app/storage
+    env_file:
+      - .env
+    restart: unless-stopped
+
+  openwa:
+    image: rmyndharis/openwa:latest
+    profiles:
+      - openwa
+    ports:
+      - "2785:2785"
+    volumes:
+      - ./openwa_data:/app/data
+    environment:
+      - ENGINE_TYPE=baileys
+      - SSRF_ALLOWED_HOSTS=app,host.docker.internal,localhost,127.0.0.1
+    restart: unless-stopped

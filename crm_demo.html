@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rabkaera — Omnichannel</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --border: #d2d2d7;
+      --accent: #0071e3;
+      --accent-light: #e8f0fd;
+      --text: #1d1d1f;
+      --text-2: #6e6e73;
+      --text-3: #aeaeb2;
+      --tag-wa: #25d366;
+      --tag-ig: #c13584;
+      --tag-wc: #0071e3;
+      --tag-email: #ff9500;
+      --danger: #ff3b30;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.04);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    header {
+      background: rgba(255,255,255,.85);
+      backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    .header-brand { font-weight: 600; font-size: 15px; color: var(--text); }
+    .header-brand span { color: var(--accent); }
+    .header-meta { font-size: 12px; color: var(--text-2); }
+    .tenant-badge {
+      background: var(--accent-light);
+      color: var(--accent);
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    /* ── Main layout ── */
+    .workspace {
+      display: grid;
+      grid-template-columns: 270px 1fr 300px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* ── Column shared ── */
+    .col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    .col:last-child { border-right: none; }
+
+    .col-header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .col-title { font-size: 12px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .5px; }
+
+    /* ── Ticket list ── */
+    .ticket-list { overflow-y: auto; flex: 1; background: var(--surface); }
+
+    .section-label {
+      padding: 10px 16px 6px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      background: #fafafa;
+      border-bottom: 1px solid #ececef;
+    }
+    .section-empty {
+      padding: 12px 16px;
+      font-size: 11px;
+      color: var(--text-3);
+      border-bottom: 1px solid #ececef;
+    }
+
+    .ticket {
+      padding: 12px 16px;
+      border-bottom: 1px solid #ececef;
+      cursor: pointer;
+      transition: background .12s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ticket:hover { background: #f5f5f7; }
+    .ticket.active { background: var(--accent-light); }
+    .ticket-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .ticket-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ticket-time { font-size: 11px; color: var(--text-3); flex-shrink: 0; }
+    .ticket-preview { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ch-tag {
+      display: inline-block;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 600;
+      color: #fff;
+      margin-right: 5px;
+    }
+    .ch-wa { background: var(--tag-wa); }
+    .ch-ig { background: var(--tag-ig); }
+    .ch-wc { background: var(--tag-wc); }
+    .ch-email { background: var(--tag-email); }
+    .live-pill {
+      display: inline-block;
+      background: #e8f8ed;
+      color: #167c3a;
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 9px;
+      font-weight: 600;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+
+    /* ── Chat area ── */
+    .chat-col { background: var(--bg); }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 72%;
+    }
+    .msg.customer { align-self: flex-start; }
+    .msg.admin { align-self: flex-end; }
+
+    .msg-bubble {
+      padding: 9px 13px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.customer .msg-bubble {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .msg.admin .msg-bubble {
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg-sender { font-size: 10px; color: var(--text-3); margin-bottom: 3px; padding: 0 4px; }
+
+    /* Whisper card */
+    .whisper-card {
+      background: #fffbea;
+      border: 1px solid #f0d060;
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-self: stretch;
+    }
+    .whisper-header {
+      font-size: 11px;
+      font-weight: 600;
+      color: #8a6700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .whisper-loading { color: var(--text-2); font-style: italic; font-size: 12px; }
+
+    .opsi-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .opsi-label { font-size: 10px; font-weight: 600; color: var(--text-2); }
+    .opsi-text { font-size: 12px; color: var(--text); line-height: 1.5; white-space: pre-wrap; }
+    .opsi-btn {
+      align-self: flex-end;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 11px;
+      cursor: pointer;
+      color: var(--accent);
+      font-weight: 500;
+      transition: background .12s, border-color .12s;
+    }
+    .opsi-btn:hover { background: var(--accent-light); border-color: var(--accent); }
+
+    .catatan-block {
+      font-size: 11px;
+      color: #c0392b;
+      background: #fff5f5;
+      border: 1px solid #fcc;
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+    }
+    .ref-block {
+      font-size: 10px;
+      color: var(--text-3);
+    }
+
+    /* Sim / Status bar */
+    .sim-bar {
+      border-top: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .sim-input {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 11px;
+      font-size: 13px;
+      outline: none;
+      font-family: inherit;
+      color: var(--text);
+    }
+    .sim-input:focus { border-color: var(--accent); }
+    .live-hint {
+      font-size: 12px;
+      color: var(--text-2);
+      flex: 1;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 20px;
+      padding: 7px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity .12s;
+    }
+    .btn:active { opacity: .75; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-ghost { background: var(--surface); color: var(--text-2); border: 1px solid var(--border); }
+
+    /* ── Right: Reply panel ── */
+    .reply-col { background: var(--surface); }
+    .reply-body { flex: 1; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+
+    .reply-label { font-size: 11px; font-weight: 600; color: var(--text-2); margin-bottom: 4px; }
+    .reply-textarea {
+      flex: 1;
+      min-height: 180px;
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      resize: vertical;
+      outline: none;
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .reply-textarea:focus { border-color: var(--accent); }
+
+    .reply-actions {
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .settings-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .settings-row label { font-size: 11px; color: var(--text-2); min-width: 50px; }
+    .settings-row input {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px 8px;
+      font-size: 11px;
+      outline: none;
+      font-family: inherit;
+      color: var(--text);
+      flex: 1;
+      min-width: 120px;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(29,29,31,.92);
+      color: #fff;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-size: 12px;
+      opacity: 0;
+      transition: opacity .2s, transform .2s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-brand">Rabkaera <span>Omnichannel</span></div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span class="header-meta" id="hdr-tenant">Tenant: default</span>
+    <span class="tenant-badge" id="hdr-badge">Enterprise</span>
+  </div>
+</header>
+
+<div class="workspace">
+
+  <!-- ── Column 1: Ticket List ── -->
+  <div class="col">
+    <div class="col-header">
+      <div class="col-title">Inbox</div>
+    </div>
+    <div class="ticket-list" id="ticket-list"></div>
+  </div>
+
+  <!-- ── Column 2: Chat + Whisper ── -->
+  <div class="col chat-col">
+    <div class="col-header" style="display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div class="col-title" id="chat-title">Select a ticket</div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:2px;" id="chat-channel"></div>
+      </div>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+      <div style="text-align:center;color:var(--text-3);font-size:12px;margin-top:40px;">Select a conversation on the left to start.</div>
+    </div>
+    <div class="sim-bar" id="sim-bar">
+      <input class="sim-input" id="sim-input" placeholder="Type a simulated customer message…" />
+      <button class="btn btn-primary" onclick="sendCustomerMessage()">Send</button>
+    </div>
+    <div class="sim-bar" id="live-bar" style="display:none;">
+      <div class="live-hint">Live conversation. Reply from the panel on the right.</div>
+    </div>
+  </div>
+
+  <!-- ── Column 3: Admin Reply ── -->
+  <div class="col reply-col">
+    <div class="col-header">
+      <div class="col-title">Admin Reply</div>
+    </div>
+    <div class="reply-body">
+      <div style="display:flex;flex-direction:column;flex:1;">
+        <div class="reply-label">Reply Draft</div>
+        <textarea class="reply-textarea" id="reply-draft" placeholder="Reply draft appears here after inserting from Whisper AI…"></textarea>
+      </div>
+    </div>
+    <div class="reply-actions">
+      <div class="settings-row">
+        <label>API Key</label>
+        <input type="text" id="cfg-apikey" placeholder="Optional (defaults to default)" />
+      </div>
+      <div class="settings-row">
+        <label>Backend</label>
+        <input type="text" id="cfg-backend" placeholder="http://127.0.0.1:8000" value="http://127.0.0.1:8000" />
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" style="flex:1;" onclick="sendAdminReply()">Send Reply</button>
+        <button class="btn btn-ghost" onclick="clearDraft()">Clear Draft</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+  // ── Simulated demo tickets ──
+  const DEMO_TICKETS = [
+    {
+      id: "demo_1",
+      mode: "demo",
+      name: "Budi Santoso",
+      channel: "wa",
+      preview: "Hi, how much is a company profile website?",
+      messages: [
+        { role: "customer", text: "Hi, how much is a company profile website?" }
+      ]
+    },
+    {
+      id: "demo_2",
+      mode: "demo",
+      name: "Sinta Dewi",
+      channel: "ig",
+      preview: "Can you build a mobile app for our store?",
+      messages: [
+        { role: "customer", text: "Can you build a mobile app for our store?" }
+      ]
+    },
+    {
+      id: "demo_3",
+      mode: "demo",
+      name: "Argo Pramono",
+      channel: "wc",
+      preview: "I'd like to ask about integrating an AI chatbot into our system",
+      messages: [
+        { role: "customer", text: "I'd like to ask about integrating an AI chatbot into our system" }
+      ]
+    }
+  ];
+
+  // ── Live conversations state (OpenWA + Instagram + Email) ──
+  let liveConversations = [];
+  let lastLiveHash = "";
+  let activeSelection = null; // { mode: "live" | "demo", channel?: string, id: string }
+
+  function getConfig() {
+    return {
+      backend: (document.getElementById("cfg-backend").value || "").trim().replace(/\/+$/, "") || window.location.origin,
+      apiKey: (document.getElementById("cfg-apikey").value || "").trim(),
+    };
+  }
+
+  function buildHeaders(includeJson = false) {
+    const { apiKey } = getConfig();
+    const headers = {};
+    if (includeJson) headers["Content-Type"] = "application/json";
+    if (apiKey) headers["X-API-Key"] = apiKey;
+    return headers;
+  }
+
+  function formatTime(tsMs) {
+    if (!tsMs) return "";
+    const d = new Date(tsMs);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
+  }
+
+  function getActiveTicket() {
+    if (!activeSelection) return null;
+    if (activeSelection.mode === "live") {
+      return liveConversations.find(
+        c => c.chat_id === activeSelection.id && (c.channel || "wa") === activeSelection.channel
+      ) || null;
+    }
+    return DEMO_TICKETS.find(t => t.id === activeSelection.id) || null;
+  }
+
+  // ── Render ticket list (Live WA + IG + Email & Demo Simulation) ──
+  function renderTicketList() {
+    const list = document.getElementById("ticket-list");
+
+    const liveHtml = liveConversations.length
+      ? liveConversations.map(c => {
+          const ch = c.channel || "wa";
+          const isActive =
+            activeSelection?.mode === "live" &&
+            activeSelection.id === c.chat_id &&
+            activeSelection.channel === ch;
+          const timeStr = formatTime(c.updated_at);
+          const displayName =
+            ch === "email" && c.subject
+              ? `${c.subject} · ${c.customer_name || c.reply_to || c.chat_id}`
+              : (c.customer_name || c.phone || c.chat_id);
+          return `
+            <div class="ticket ${isActive ? 'active' : ''}" onclick="selectLive('${escAttr(ch)}', '${escAttr(c.chat_id)}')">
+              <div class="ticket-top">
+                <span class="ticket-name">
+                  <span class="ch-tag ch-${escAttr(ch)}">${escHtml(ch.toUpperCase())}</span>${escHtml(displayName)}<span class="live-pill">LIVE</span>
+                </span>
+                <span class="ticket-time">${escHtml(timeStr)}</span>
+              </div>
+              <div class="ticket-preview">${escHtml(c.last_message || "")}</div>
+            </div>
+          `;
+        }).join("")
+      : `<div class="section-empty">No incoming WhatsApp, Instagram, or Email messages yet.</div>`;
+
+    const demoHtml = DEMO_TICKETS.map(t => {
+      const isActive = activeSelection?.mode === "demo" && activeSelection.id === t.id;
+      return `
+        <div class="ticket ${isActive ? 'active' : ''}" onclick="selectDemo('${t.id}')">
+          <div class="ticket-top">
+            <span class="ticket-name">
+              <span class="ch-tag ch-${t.channel}">${t.channel.toUpperCase()}</span>${escHtml(t.name)}
+            </span>
+            <span class="ticket-time">Demo</span>
+          </div>
+          <div class="ticket-preview">${escHtml(t.preview)}</div>
+        </div>
+      `;
+    }).join("");
+
+    list.innerHTML = `
+      <div class="section-label">Live Inbox (WA, IG &amp; Email)</div>
+      ${liveHtml}
+      <div class="section-label">Demo Simulation</div>
+      ${demoHtml}
+    `;
+  }
+
+  function selectLive(channel, chatId) {
+    activeSelection = { mode: "live", channel, id: chatId };
+    renderTicketList();
+    const conv = getActiveTicket();
+    if (!conv) return;
+    const ch = conv.channel || "wa";
+    document.getElementById("chat-title").textContent = conv.customer_name || conv.phone || conv.chat_id;
+    let channelDesc = `WhatsApp Live (${conv.chat_id})`;
+    let hintText = "Live WhatsApp thread via OpenWA. Reply from the panel on the right.";
+    if (ch === "ig") {
+      channelDesc = `Instagram DM Live (${conv.chat_id})`;
+      hintText = "Live Instagram DM thread via Meta API. Reply from the panel on the right.";
+    } else if (ch === "email") {
+      document.getElementById("chat-title").textContent = conv.subject
+        ? `${conv.customer_name || conv.reply_to || conv.chat_id} — ${conv.subject}`
+        : (conv.customer_name || conv.reply_to || conv.chat_id);
+      channelDesc = `Email Live (${conv.reply_to || conv.chat_id})`;
+      hintText = "Live Email thread via IMAP/SMTP. Reply from the panel on the right.";
+    }
+    document.getElementById("chat-channel").textContent = channelDesc;
+    document.getElementById("sim-bar").style.display = "none";
+    const liveBar = document.getElementById("live-bar");
+    liveBar.querySelector(".live-hint").textContent = hintText;
+    liveBar.style.display = "flex";
+    renderMessages(conv.messages);
+  }
+
+  function selectDemo(id) {
+    activeSelection = { mode: "demo", id };
+    renderTicketList();
+    const t = getActiveTicket();
+    if (!t) return;
+    document.getElementById("chat-title").textContent = t.name;
+    document.getElementById("chat-channel").textContent = "Simulated Channel: " + t.channel.toUpperCase();
+    document.getElementById("sim-bar").style.display = "flex";
+    document.getElementById("live-bar").style.display = "none";
+    renderMessages(t.messages);
+  }
+
+  // ── Render messages ──
+  function renderMessages(messages) {
+    const box = document.getElementById("chat-messages");
+    if (!messages || messages.length === 0) {
+      box.innerHTML = `<div style="text-align:center;color:var(--text-3);font-size:12px;margin-top:40px;">No messages yet.</div>`;
+      return;
+    }
+    box.innerHTML = messages.map(m => {
+      if (m.type === "whisper") return renderWhisper(m);
+      const cls = m.role === "customer" ? "customer" : "admin";
+      const sender = m.role === "customer" ? "Customer" : "Admin";
+      return `
+        <div class="msg ${cls}">
+          <div class="msg-sender">${sender}</div>
+          <div class="msg-bubble">${escHtml(m.text || "")}</div>
+        </div>
+      `;
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderWhisper(m) {
+    if (m.loading) {
+      return `
+        <div class="whisper-card">
+          <div class="whisper-header">Whisper AI</div>
+          <div class="whisper-loading">Analyzing message…</div>
+        </div>
+      `;
+    }
+    const safeId = escAttr(String(m.id || Date.now()));
+    const o1 = escHtml(m.opsi_1 || "");
+    const o2 = escHtml(m.opsi_2 || "");
+    const cat = m.catatan_admin || "";
+    const refs = (m.referensi || []).map(r => r.source).filter(Boolean).join(", ");
+
+    return `
+      <div class="whisper-card">
+        <div class="whisper-header">Whisper AI — Suggested Replies</div>
+        <div class="opsi-block">
+          <div class="opsi-label">Option 1</div>
+          <div class="opsi-text" id="w-o1-${safeId}">${o1}</div>
+          <button class="opsi-btn" onclick="insertDraft('w-o1-${safeId}')">Insert</button>
+        </div>
+        <div class="opsi-block">
+          <div class="opsi-label">Option 2</div>
+          <div class="opsi-text" id="w-o2-${safeId}">${o2}</div>
+          <button class="opsi-btn" onclick="insertDraft('w-o2-${safeId}')">Insert</button>
+        </div>
+        ${cat ? `<div class="catatan-block">${escHtml(cat)}</div>` : ""}
+        ${refs ? `<div class="ref-block">Sources: ${escHtml(refs)}</div>` : ""}
+      </div>
+    `;
+  }
+
+  // ── Insert draft into reply box (append-only, static button label) ──
+  function insertDraft(elId) {
+    const textEl = document.getElementById(elId);
+    if (!textEl) return;
+    const txt = textEl.innerText || textEl.textContent || "";
+    const ta = document.getElementById("reply-draft");
+    const cur = ta.value;
+    ta.value = cur ? cur + "\n" + txt : txt;
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    showToast("Inserted into draft.");
+  }
+
+  function clearDraft() {
+    document.getElementById("reply-draft").value = "";
+  }
+
+  // ── Send simulated customer message (Demo Mode) ──
+  async function sendCustomerMessage() {
+    if (!activeSelection || activeSelection.mode !== "demo") {
+      showToast("Select a demo ticket first.");
+      return;
+    }
+    const input = document.getElementById("sim-input");
+    const txt = input.value.trim();
+    if (!txt) return;
+    input.value = "";
+
+    const t = getActiveTicket();
+    const msgId = Date.now();
+
+    t.messages.push({ role: "customer", text: txt });
+    t.preview = txt;
+    renderTicketList();
+
+    const whisperId = msgId + "_w";
+    t.messages.push({ type: "whisper", id: whisperId, loading: true });
+    renderMessages(t.messages);
+
+    const { backend } = getConfig();
+    const history = t.messages
+      .filter(m => m.role === "customer" || m.role === "admin")
+      .slice(0, -1)
+      .map(m => ({ role: m.role === "admin" ? "assistant" : "user", text: m.text }));
+
+    try {
+      const resp = await fetch(`${backend}/api/v1/omnichannel/webhook`, {
+        method: "POST",
+        headers: buildHeaders(true),
+        body: JSON.stringify({
+          channel: t.channel,
+          customer_name: t.name,
+          message: txt,
+          history
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.detail || "Server error");
+
+      const wi = t.messages.findIndex(m => m.id === whisperId);
+      if (wi !== -1) {
+        t.messages[wi] = {
+          type: "whisper",
+          id: whisperId,
+          loading: false,
+          opsi_1: data.whisper_note?.opsi_1 || "",
+          opsi_2: data.whisper_note?.opsi_2 || "",
+          catatan_admin: data.catatan_admin || "",
+          referensi: data.referensi || [],
+        };
+      }
+    } catch (err) {
+      const wi = t.messages.findIndex(m => m.id === whisperId);
+      if (wi !== -1) {
+        t.messages[wi] = {
+          type: "whisper",
+          id: whisperId,
+          loading: false,
+          opsi_1: `Failed to generate suggestions: ${err.message}`,
+          opsi_2: "",
+          catatan_admin: "",
+          referensi: [],
+        };
+      }
+    }
+
+    renderMessages(t.messages);
+  }
+
+  // ── Send admin reply (Live WA / IG / Email or Demo) ──
+  async function sendAdminReply() {
+    if (!activeSelection) { showToast("Select a conversation first."); return; }
+    const ta = document.getElementById("reply-draft");
+    const txt = ta.value.trim();
+    if (!txt) { showToast("Reply draft is empty."); return; }
+
+    if (activeSelection.mode === "live") {
+      const conv = getActiveTicket();
+      if (!conv) return;
+      const { backend } = getConfig();
+      const ch = conv.channel || "wa";
+      let endpoint = "/api/v1/openwa/send";
+      let bodyPayload = { chat_id: conv.chat_id, text: txt, session_id: conv.session_id || undefined };
+      let okMsg = "Reply sent to WhatsApp.";
+
+      if (ch === "ig") {
+        endpoint = "/api/v1/instagram/send";
+        bodyPayload = { chat_id: conv.chat_id, text: txt, ig_account_id: conv.ig_account_id || undefined };
+        okMsg = "Reply sent to Instagram DM.";
+      } else if (ch === "email") {
+        endpoint = "/api/v1/email/send";
+        bodyPayload = {
+          chat_id: conv.chat_id,
+          text: txt,
+          subject: conv.subject || undefined,
+          in_reply_to: conv.last_message_id || undefined,
+        };
+        okMsg = "Reply sent via Email.";
+      }
+
+      try {
+        const resp = await fetch(`${backend}${endpoint}`, {
+          method: "POST",
+          headers: buildHeaders(true),
+          body: JSON.stringify(bodyPayload)
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "Failed to send reply");
+
+        ta.value = "";
+        await pollLiveConversations(true);
+        showToast(okMsg);
+      } catch (err) {
+        showToast(err.message || "Failed to send reply.");
+      }
+      return;
+    }
+
+    // Demo Simulation Mode
+    const t = getActiveTicket();
+    t.messages.push({ role: "admin", text: txt });
+    ta.value = "";
+    renderMessages(t.messages);
+    showToast("Admin reply sent.");
+  }
+
+  // ── Poll live inbox (OpenWA + Instagram + Email) ──
+  async function pollLiveConversations(forceRender = false) {
+    const { backend } = getConfig();
+    try {
+      const [waRes, igRes, emRes] = await Promise.allSettled([
+        fetch(`${backend}/api/v1/openwa/conversations`, { headers: buildHeaders(false) }),
+        fetch(`${backend}/api/v1/instagram/conversations`, { headers: buildHeaders(false) }),
+        fetch(`${backend}/api/v1/email/conversations`, { headers: buildHeaders(false) }),
+      ]);
+
+      let merged = [];
+      for (const r of [waRes, igRes, emRes]) {
+        if (r.status === "fulfilled" && r.value.ok) {
+          const d = await r.value.json();
+          if (Array.isArray(d.conversations)) merged = merged.concat(d.conversations);
+        }
+      }
+
+      merged.sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
+      const hash = JSON.stringify(merged.map(c => [c.channel || "wa", c.chat_id, c.updated_at, (c.messages || []).length]));
+
+      if (!forceRender && hash === lastLiveHash) return;
+      lastLiveHash = hash;
+      liveConversations = merged;
+
+      renderTicketList();
+
+      if (activeSelection?.mode === "live") {
+        const activeConv = getActiveTicket();
+        if (activeConv) {
+          document.getElementById("chat-title").textContent =
+            activeConv.channel === "email" && activeConv.subject
+              ? `${activeConv.customer_name || activeConv.reply_to || activeConv.chat_id} — ${activeConv.subject}`
+              : (activeConv.customer_name || activeConv.phone || activeConv.chat_id);
+          renderMessages(activeConv.messages);
+        }
+      }
+    } catch {}
+  }
+
+  // ── Utility ──
+  function escHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function escAttr(s) {
+    return escHtml(s).replace(/'/g, "&#39;");
+  }
+
+  let _toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+
+  // ── Tenant info ──
+  async function loadTenantInfo() {
+    const { backend } = getConfig();
+    try {
+      const r = await fetch(`${backend}/api/v1/tenant/info`, { headers: buildHeaders(false) });
+      const d = await r.json();
+      document.getElementById("hdr-tenant").textContent = `Tenant: ${d.tenant_id} (${d.document_count} chunks)`;
+    } catch {}
+  }
+
+  document.getElementById("cfg-apikey").addEventListener("change", () => {
+    lastLiveHash = "";
+    loadTenantInfo();
+    pollLiveConversations(true);
+  });
+  document.getElementById("cfg-backend").addEventListener("change", () => {
+    lastLiveHash = "";
+    loadTenantInfo();
+    pollLiveConversations(true);
+  });
+  document.getElementById("sim-input").addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendCustomerMessage(); }
+  });
+
+  // ── Init ──
+  renderTicketList();
+  loadTenantInfo();
+  pollLiveConversations(true);
+  setInterval(() => pollLiveConversations(false), 3000);
+</script>
+</body>
+</html>

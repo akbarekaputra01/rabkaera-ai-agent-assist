@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rabkaera AI – Agent Assist</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+    <div class="max-w-xl mx-auto p-4">
+        <!-- Header & Tabs -->
+        <div class="flex items-center justify-between mb-4">
+            <h1 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span>Rabkaera AI</span>
+                <span class="text-[11px] font-semibold text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">Agent Assist</span>
+            </h1>
+            <div class="flex bg-slate-200 p-1 rounded-lg text-sm font-medium">
+                <button id="tab-assist" onclick="switchTab('assist')"
+                    class="px-3 py-1 rounded-md bg-white text-blue-600 shadow-sm">
+                    Agent Assist
+                </button>
+                <button id="tab-kb" onclick="switchTab('kb')" class="px-3 py-1 rounded-md text-slate-600">
+                    Knowledge Base
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB 1: AGENT ASSIST -->
+        <div id="panel-assist" class="space-y-4">
+            <!-- Active Conversation Context (Multi-Turn Memory) -->
+            <div id="history-box" class="hidden bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                        Active Conversation Context (<span id="history-count">0</span> messages)
+                    </span>
+                    <button type="button" onclick="resetSession()"
+                        class="text-[11px] font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 px-2 py-1 rounded-md transition">
+                        ✕ Reset Session / New Chat
+                    </button>
+                </div>
+                <div id="history-list" class="max-h-44 overflow-y-auto space-y-1.5 text-xs pt-1 border-t border-slate-100"></div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <label class="block text-xs font-semibold text-slate-500 uppercase mb-2">
+                    Paste Customer / Lead Message (Cmd/Ctrl + Enter)
+                </label>
+                <textarea id="chat-input" rows="3"
+                    placeholder="Example: Hi Rabkaera team, what packages do you offer for a company profile website and how do payment milestones work?"
+                    class="w-full p-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                <button id="btn-generate" onclick="generateReply()"
+                    class="mt-3 w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition">
+                    Generate Reply
+                </button>
+            </div>
+
+            <!-- Error Banner (RPM / RPD / Overload) -->
+            <div id="error-banner"
+                class="hidden text-xs bg-red-50 text-red-700 border border-red-200 p-3 rounded-xl leading-relaxed">
+            </div>
+
+            <!-- PII Masking Status -->
+            <div id="pii-badge"
+                class="hidden text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-2 rounded-lg">
+            </div>
+
+            <!-- Admin Note (when info is missing from KB) -->
+            <div id="admin-note-box"
+                class="hidden bg-amber-50 border border-amber-200 text-amber-800 p-3 rounded-xl text-sm">
+                <span class="font-semibold block mb-1">Admin Note:</span>
+                <p id="admin-note-text" class="whitespace-pre-wrap"></p>
+            </div>
+
+            <!-- Suggested Replies -->
+            <div id="results-area" class="hidden space-y-3">
+                <!-- Option 1 -->
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">Option 1 — Warm &amp; Friendly</span>
+                        <button onclick="copyOption('opsi_1', this)"
+                            class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md">
+                            Copy
+                        </button>
+                    </div>
+                    <p id="opsi-1-text" class="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed"></p>
+                </div>
+
+                <!-- Option 2 -->
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full">Option 2 — Concise &amp; Professional</span>
+                        <button onclick="copyOption('opsi_2', this)"
+                            class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md">
+                            Copy
+                        </button>
+                    </div>
+                    <p id="opsi-2-text" class="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed"></p>
+                </div>
+
+                <!-- References -->
+                <details class="bg-white p-3 rounded-xl border border-slate-200 text-xs text-slate-600">
+                    <summary class="cursor-pointer font-semibold text-slate-700">View Sources &amp; Model</summary>
+                    <div id="ref-list" class="mt-2 space-y-2"></div>
+                </details>
+            </div>
+        </div>
+
+        <!-- TAB 2: KNOWLEDGE BASE -->
+        <div id="panel-kb" class="hidden space-y-4">
+            <!-- File Upload -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-sm font-bold mb-1">Upload Documents (Incremental / Bulk Queue)</h2>
+                <p class="text-[11px] text-slate-400 mb-2">You can select files multiple times (e.g. 1 file then 9 files); the staging queue collects them before uploading.</p>
+                <input id="file-input" type="file" accept=".pdf,.txt,.md,.csv" multiple
+                    class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
+
+                <!-- Staging Queue Preview -->
+                <div id="staging-box" class="hidden mt-3 p-3 bg-slate-50 rounded-xl border border-blue-200 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-slate-800 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-blue-600 inline-block animate-pulse"></span>
+                            Queued for Upload: <span id="staging-count" class="font-bold text-blue-600">0</span> file(s)
+                        </span>
+                        <button type="button" onclick="clearStagingQueue()" class="text-slate-400 hover:text-red-600 text-[11px] font-medium transition">
+                            ✕ Clear Queue
+                        </button>
+                    </div>
+
+                    <div id="staging-list" class="max-h-36 overflow-y-auto space-y-1 text-xs">
+                    </div>
+                </div>
+
+                <button onclick="uploadFile()" id="btn-upload"
+                    class="mt-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition disabled:bg-slate-300">
+                    Upload &amp; Save
+                </button>
+
+                <!-- Visual Progress Box -->
+                <div id="upload-progress-box" class="hidden mt-3 p-3 bg-slate-50 rounded-xl border border-blue-200 space-y-2.5">
+                    <div class="flex items-center justify-between text-xs">
+                        <div class="flex items-center gap-2">
+                            <svg id="upload-spinner" class="animate-spin h-3.5 w-3.5 text-blue-600" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                            </svg>
+                            <span id="upload-progress-title" class="font-semibold text-slate-800">Preparing files...</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="upload-progress-percent" class="font-bold text-blue-600">0%</span>
+                            <button id="btn-close-progress" type="button" onclick="closeProgressBox()"
+                                class="hidden text-slate-400 hover:text-slate-700 font-bold px-1.5 py-0.5 rounded hover:bg-slate-200 transition text-[11px]" title="Close progress panel">
+                                ✕ Close
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                        <div id="upload-progress-bar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+
+                    <div id="upload-file-tracker" class="max-h-40 overflow-y-auto space-y-1 pt-1.5 border-t border-slate-200 text-xs">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Manual Text -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-2">
+                <h2 class="text-sm font-bold">Or Add Manual SOP / FAQ Entry</h2>
+                <input id="manual-title" type="text" placeholder="Title (e.g. Payment Terms & Website Maintenance Warranty)"
+                    class="w-full p-2 text-sm border border-slate-300 rounded-lg" />
+                <textarea id="manual-content" rows="3"
+                    placeholder="Enter service package details, RAG licensing pricing, maintenance SLA, mobile store release workflow, etc..."
+                    class="w-full p-2 text-sm border border-slate-300 rounded-lg"></textarea>
+                <button onclick="addManualText()" id="btn-manual"
+                    class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-lg">
+                    Save Text
+                </button>
+            </div>
+
+            <!-- KB Status Message -->
+            <div id="kb-status" class="hidden text-xs px-3 py-2 rounded-lg"></div>
+
+            <!-- Stored Documents List -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-sm font-bold mb-3">Active Documents in Database</h2>
+                <div id="doc-list" class="space-y-2 text-sm text-slate-600">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let lastResult = { opsi_1: "", opsi_2: "" };
+        let chatHistory = [];
+        let turnReplyRecorded = false;
+
+        try {
+            const saved = sessionStorage.getItem("rabkaera_chat_history");
+            if (saved) chatHistory = JSON.parse(saved) || [];
+        } catch { chatHistory = []; }
+
+        function saveHistory() {
+            try {
+                sessionStorage.setItem("rabkaera_chat_history", JSON.stringify(chatHistory));
+            } catch {}
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const box = document.getElementById("history-box");
+            const countEl = document.getElementById("history-count");
+            const list = document.getElementById("history-list");
+
+            if (!chatHistory.length) {
+                box.classList.add("hidden");
+                list.innerHTML = "";
+                return;
+            }
+
+            box.classList.remove("hidden");
+            countEl.textContent = chatHistory.length;
+            list.innerHTML = "";
+
+            chatHistory.forEach((msg) => {
+                const isUser = msg.role === "user";
+                const row = document.createElement("div");
+                row.className = isUser
+                    ? "p-2 rounded-lg bg-slate-100 text-slate-700"
+                    : "p-2 rounded-lg bg-blue-50 text-blue-900 border border-blue-100";
+
+                const badge = document.createElement("span");
+                badge.className = isUser
+                    ? "font-bold text-slate-600 mr-1.5"
+                    : "font-bold text-blue-700 mr-1.5";
+                badge.textContent = isUser ? "Customer:" : "Admin (Selected):";
+
+                const textSpan = document.createElement("span");
+                textSpan.className = "whitespace-pre-wrap";
+                textSpan.textContent = msg.text;
+
+                row.appendChild(badge);
+                row.appendChild(textSpan);
+                list.appendChild(row);
+            });
+
+            list.scrollTop = list.scrollHeight;
+        }
+
+        function resetSession() {
+            chatHistory = [];
+            turnReplyRecorded = false;
+            saveHistory();
+            document.getElementById("chat-input").value = "";
+            document.getElementById("results-area").classList.add("hidden");
+            document.getElementById("admin-note-box").classList.add("hidden");
+            document.getElementById("pii-badge").classList.add("hidden");
+            document.getElementById("error-banner").classList.add("hidden");
+        }
+
+        renderHistory();
+
+        function switchTab(tab) {
+            const isAssist = tab === "assist";
+            document.getElementById("panel-assist").classList.toggle("hidden", !isAssist);
+            document.getElementById("panel-kb").classList.toggle("hidden", isAssist);
+            document.getElementById("tab-assist").className = isAssist
+                ? "px-3 py-1 rounded-md bg-white text-blue-600 shadow-sm"
+                : "px-3 py-1 rounded-md text-slate-600";
+            document.getElementById("tab-kb").className = !isAssist
+                ? "px-3 py-1 rounded-md bg-white text-blue-600 shadow-sm"
+                : "px-3 py-1 rounded-md text-slate-600";
+            if (!isAssist) loadDocuments();
+        }
+
+        document.getElementById("chat-input").addEventListener("keydown", (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") generateReply();
+        });
+
+        async function generateReply() {
+            const chat = document.getElementById("chat-input").value.trim();
+            if (!chat) return;
+
+            const btn = document.getElementById("btn-generate");
+            btn.disabled = true;
+            btn.textContent = "Drafting suggestions...";
+
+            document.getElementById("error-banner").classList.add("hidden");
+            document.getElementById("error-banner").textContent = "";
+            document.getElementById("results-area").classList.add("hidden");
+            document.getElementById("admin-note-box").classList.add("hidden");
+            document.getElementById("pii-badge").classList.add("hidden");
+            document.getElementById("opsi-1-text").textContent = "";
+            document.getElementById("opsi-2-text").textContent = "";
+
+            document.getElementById("results-area").classList.remove("hidden");
+
+            try {
+                const res = await fetch("/api/suggest-stream", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ chat, history: chatHistory })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || "Something went wrong");
+                }
+
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = "";
+                let fullText = "";
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split("\n\n");
+                    buffer = lines.pop();
+
+                    for (const line of lines) {
+                        if (!line.startsWith("data: ")) continue;
+                        let event;
+                        try { event = JSON.parse(line.slice(6)); }
+                        catch { continue; }
+
+                        if (event.type === "meta") {
+                            const piiBadge = document.getElementById("pii-badge");
+                            if (event.pii_masked > 0) {
+                                piiBadge.textContent = `Privacy Shield: ${event.pii_masked} sensitive item(s) (Phone/Email/ID) masked before sending to AI.`;
+                                piiBadge.classList.remove("hidden");
+                            }
+                            btn.textContent = `Generating (${event.model})…`;
+
+                        } else if (event.type === "token") {
+                            fullText += event.text;
+                            _updateLivePreview(fullText);
+
+                        } else if (event.type === "done") {
+                            lastResult = event.parsed || {};
+                            _renderFinal(event);
+
+                            chatHistory.push({ role: "user", text: chat });
+                            turnReplyRecorded = false;
+                            saveHistory();
+                            document.getElementById("chat-input").value = "";
+
+                        } else if (event.type === "error") {
+                            throw new Error(event.message);
+                        }
+                    }
+                }
+            } catch (err) {
+                const errBanner = document.getElementById("error-banner");
+                errBanner.textContent = err.message;
+                errBanner.classList.remove("hidden");
+                document.getElementById("results-area").classList.add("hidden");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Generate Reply";
+            }
+        }
+
+        function _cleanValue(val) {
+            if (!val) return "";
+            return val
+                .replace(/\\n/g, "\n")
+                .replace(/\\"/g, '"')
+                .replace(/\\\\/g, "\\")
+                .replace(/^[\s{]+|[\s}]+$/g, "")
+                .trim();
+        }
+
+        function _updateLivePreview(raw) {
+            const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
+
+            const m1Complete = cleaned.match(/"opsi_1"\s*:\s*"((?:[^"\\]|\\.)*)"/s);
+            if (m1Complete) {
+                document.getElementById("opsi-1-text").textContent = _cleanValue(m1Complete[1]);
+            } else {
+                const m1Partial = cleaned.match(/"opsi_1"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)$/s);
+                if (m1Partial) {
+                    document.getElementById("opsi-1-text").textContent = _cleanValue(m1Partial[1]);
+                }
+            }
+
+            const m2Complete = cleaned.match(/"opsi_2"\s*:\s*"((?:[^"\\]|\\.)*)"/s);
+            if (m2Complete) {
+                document.getElementById("opsi-2-text").textContent = _cleanValue(m2Complete[1]);
+            } else {
+                const m2Partial = cleaned.match(/"opsi_2"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)$/s);
+                if (m2Partial) {
+                    document.getElementById("opsi-2-text").textContent = _cleanValue(m2Partial[1]);
+                }
+            }
+        }
+
+        function _renderFinal(event) {
+            const parsed = event.parsed || {};
+            const o1 = _cleanValue(parsed.opsi_1 || "");
+            const o2 = _cleanValue(parsed.opsi_2 || "");
+
+            document.getElementById("opsi-1-text").textContent = o1;
+            document.getElementById("opsi-2-text").textContent = o2;
+
+            const noteBox = document.getElementById("admin-note-box");
+            if (parsed.catatan_admin) {
+                document.getElementById("admin-note-text").textContent = _cleanValue(parsed.catatan_admin);
+                noteBox.classList.remove("hidden");
+            } else {
+                noteBox.classList.add("hidden");
+            }
+
+            const refList = document.getElementById("ref-list");
+            refList.innerHTML = `<div class="text-slate-400">Model: ${event.model}</div>`;
+            (event.referensi || []).forEach((r) => {
+                const div = document.createElement("div");
+                div.className = "p-2 bg-slate-50 rounded border border-slate-100";
+                div.innerHTML = `<strong class="text-slate-700"></strong><p class="mt-0.5 text-slate-500"></p>`;
+                div.querySelector("strong").textContent = r.source;
+                div.querySelector("p").textContent = r.snippet;
+                refList.appendChild(div);
+            });
+        }
+
+        function copyOption(key, btnEl) {
+            const elemId = key === "opsi_1" ? "opsi-1-text" : "opsi-2-text";
+            const text = document.getElementById(elemId).textContent || "";
+            navigator.clipboard.writeText(text);
+
+            if (text.trim() && chatHistory.length > 0) {
+                if (turnReplyRecorded && chatHistory[chatHistory.length - 1].role === "assistant") {
+                    chatHistory[chatHistory.length - 1].text = text.trim();
+                } else {
+                    chatHistory.push({ role: "assistant", text: text.trim() });
+                    turnReplyRecorded = true;
+                }
+                saveHistory();
+            }
+        }
+
+        function showKbStatus(msg, isError = false) {
+            const box = document.getElementById("kb-status");
+            box.textContent = msg;
+            box.className = isError
+                ? "text-xs px-3 py-2 rounded-lg bg-red-50 text-red-700 border border-red-200"
+                : "text-xs px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200";
+        }
+
+        let selectedFilesQueue = [];
+
+        document.getElementById("file-input").addEventListener("change", (e) => {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+
+            files.forEach((f) => {
+                const exists = selectedFilesQueue.some(item => item.name === f.name && item.size === f.size);
+                if (!exists) {
+                    selectedFilesQueue.push(f);
+                }
+            });
+
+            e.target.value = "";
+            renderStagingQueue();
+        });
+
+        function renderStagingQueue() {
+            const stagingBox = document.getElementById("staging-box");
+            const stagingCount = document.getElementById("staging-count");
+            const stagingList = document.getElementById("staging-list");
+            const btnUpload = document.getElementById("btn-upload");
+
+            if (selectedFilesQueue.length === 0) {
+                stagingBox.classList.add("hidden");
+                btnUpload.textContent = "Upload & Save";
+                return;
+            }
+
+            stagingBox.classList.remove("hidden");
+            stagingCount.textContent = selectedFilesQueue.length;
+            btnUpload.textContent = `Upload & Save (${selectedFilesQueue.length} File${selectedFilesQueue.length > 1 ? "s" : ""})`;
+            stagingList.innerHTML = "";
+
+            selectedFilesQueue.forEach((f, idx) => {
+                const item = document.createElement("div");
+                item.className = "flex items-center justify-between p-1.5 bg-white rounded border border-slate-200 text-[11px]";
+                const sizeKb = (f.size / 1024).toFixed(1);
+                item.innerHTML = `
+                    <div class="truncate max-w-[80%] flex items-center gap-1.5">
+                        <span class="text-blue-600 font-bold">${idx + 1}.</span>
+                        <span class="text-slate-800 font-medium truncate" title="${f.name}">${f.name}</span>
+                        <span class="text-slate-400 text-[10px]">(${sizeKb} KB)</span>
+                    </div>
+                    <button type="button" onclick="removeStagingItem(${idx})" class="text-slate-400 hover:text-red-500 font-bold px-1.5" title="Remove file">
+                        ✕
+                    </button>
+                `;
+                stagingList.appendChild(item);
+            });
+        }
+
+        function removeStagingItem(idx) {
+            selectedFilesQueue.splice(idx, 1);
+            renderStagingQueue();
+        }
+
+        function clearStagingQueue() {
+            selectedFilesQueue = [];
+            renderStagingQueue();
+        }
+
+        function closeProgressBox() {
+            document.getElementById("upload-progress-box").classList.add("hidden");
+        }
+
+        async function uploadFile() {
+            if (!selectedFilesQueue.length) {
+                return showKbStatus("Please select at least one file first.", true);
+            }
+
+            const files = [...selectedFilesQueue];
+            const btn = document.getElementById("btn-upload");
+            const progressBox = document.getElementById("upload-progress-box");
+            const progressTitle = document.getElementById("upload-progress-title");
+            const progressPercent = document.getElementById("upload-progress-percent");
+            const progressBar = document.getElementById("upload-progress-bar");
+            const tracker = document.getElementById("upload-file-tracker");
+            const spinner = document.getElementById("upload-spinner");
+            const closeBtn = document.getElementById("btn-close-progress");
+
+            btn.disabled = true;
+            btn.textContent = "Processing...";
+            progressBox.classList.remove("hidden");
+            spinner.classList.remove("hidden");
+            if (closeBtn) closeBtn.classList.add("hidden");
+            progressBar.style.width = "0%";
+            progressPercent.textContent = "0%";
+            progressTitle.textContent = `Processing 0 of ${files.length} file(s)...`;
+            tracker.innerHTML = "";
+
+            files.forEach((f, idx) => {
+                const item = document.createElement("div");
+                item.id = `tracker-item-${idx}`;
+                item.className = "flex items-center justify-between p-1.5 bg-white rounded border border-slate-200 text-[11px] text-slate-700 transition";
+                item.innerHTML = `
+                    <span class="truncate max-w-[65%] font-medium" title="${f.name}">${f.name}</span>
+                    <span id="tracker-status-${idx}" class="text-slate-400">Queued...</span>
+                `;
+                tracker.appendChild(item);
+            });
+
+            let suksesCount = 0;
+            let gagalCount = 0;
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const itemStatus = document.getElementById(`tracker-status-${i}`);
+                const itemRow = document.getElementById(`tracker-item-${i}`);
+
+                progressTitle.textContent = `Processing (${i + 1}/${files.length}): ${file.name}`;
+                if (itemStatus) {
+                    itemStatus.innerHTML = `<span class="text-blue-600 font-semibold animate-pulse">Embedding...</span>`;
+                }
+                if (itemRow) {
+                    itemRow.classList.add("border-blue-300", "bg-blue-50/50");
+                    itemRow.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                }
+
+                const formData = new FormData();
+                formData.append("files", file);
+
+                try {
+                    const res = await fetch("/api/upload", { method: "POST", body: formData });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || "Failed to process file");
+
+                    suksesCount++;
+                    if (itemStatus) {
+                        itemStatus.innerHTML = `<span class="text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded text-[10px]">Saved</span>`;
+                    }
+                    if (itemRow) {
+                        itemRow.classList.remove("border-blue-300", "bg-blue-50/50");
+                        itemRow.classList.add("border-emerald-200", "bg-emerald-50/40");
+                    }
+                } catch (err) {
+                    gagalCount++;
+                    if (itemStatus) {
+                        itemStatus.innerHTML = `<span class="text-rose-600 font-semibold bg-rose-50 border border-rose-200 px-2 py-0.5 rounded text-[10px]" title="${err.message}">Failed</span>`;
+                    }
+                    if (itemRow) {
+                        itemRow.classList.remove("border-blue-300", "bg-blue-50/50");
+                        itemRow.classList.add("border-red-200", "bg-red-50/40");
+                    }
+                }
+
+                const pct = Math.round(((i + 1) / files.length) * 100);
+                progressBar.style.width = `${pct}%`;
+                progressPercent.textContent = `${pct}%`;
+            }
+
+            spinner.classList.add("hidden");
+            if (closeBtn) closeBtn.classList.remove("hidden");
+
+            if (gagalCount === 0) {
+                progressTitle.innerHTML = `<span class="text-emerald-700 font-bold">Done: All ${suksesCount} file(s) saved.</span>`;
+                showKbStatus(`Success: ${suksesCount} file(s) indexed into the vector database.`);
+            } else {
+                progressTitle.innerHTML = `<span class="text-amber-700 font-bold">Done: ${suksesCount} succeeded, ${gagalCount} failed.</span>`;
+                showKbStatus(`Finished: ${suksesCount} succeeded, ${gagalCount} failed. Check the list above.`, true);
+            }
+
+            selectedFilesQueue = [];
+            renderStagingQueue();
+            btn.disabled = false;
+            btn.textContent = "Upload & Save";
+            loadDocuments();
+        }
+
+        async function addManualText() {
+            const title = document.getElementById("manual-title").value.trim();
+            const content = document.getElementById("manual-content").value.trim();
+            if (!title || !content) return showKbStatus("Both title and content are required.", true);
+
+            const btn = document.getElementById("btn-manual");
+            btn.disabled = true;
+            try {
+                const res = await fetch("/api/add-text", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ title, content })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail);
+                showKbStatus(data.message);
+                document.getElementById("manual-title").value = "";
+                document.getElementById("manual-content").value = "";
+                loadDocuments();
+            } catch (err) {
+                showKbStatus(err.message, true);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function loadDocuments() {
+            const list = document.getElementById("doc-list");
+            let data;
+            try {
+                const res = await fetch("/api/documents");
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                data = await res.json();
+            } catch (err) {
+                list.innerHTML = `<p class="text-xs text-red-500">Failed to load documents: ${err.message}</p>`;
+                return;
+            }
+            list.innerHTML = "";
+
+            if (!data.documents.length) {
+                list.innerHTML = `<p class="text-xs text-slate-400">No documents yet. Upload PDF/TXT files or add text above.</p>`;
+                return;
+            }
+
+            data.documents.forEach((doc) => {
+                const row = document.createElement("div");
+                row.className = "flex items-center justify-between p-2.5 bg-slate-50 rounded-lg border border-slate-200";
+
+                const info = document.createElement("div");
+                info.innerHTML = `<div class="font-medium text-slate-800 text-xs"></div><div class="text-[11px] text-slate-400">${doc.chunks} text chunks</div>`;
+                info.querySelector("div").textContent = doc.source;
+
+                const delBtn = document.createElement("button");
+                delBtn.textContent = "Delete";
+                delBtn.className = "text-xs text-red-600 hover:underline font-medium";
+                delBtn.onclick = async () => {
+                    await fetch("/api/documents/" + encodeURIComponent(doc.source), { method: "DELETE" });
+                    loadDocuments();
+                };
+
+                row.appendChild(info);
+                row.appendChild(delBtn);
+                list.appendChild(row);
+            });
+        }
+    </script>
+</body>
+
+</html>

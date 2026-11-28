@@ -1,0 +1,26 @@
+# Virtual Environment
+venv/
+.venv/
+env/
+
+# Environment Variables & Secrets
+.env
+*.env
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# ChromaDB Local Vector Database
+db_klien/
+
+# macOS files
+.DS_Store
+
+# Temporary uploads & runtime storage
+storage/
+
+# OpenWA persistent session & auth data
+openwa_data/

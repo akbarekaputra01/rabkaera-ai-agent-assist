@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Rabkaera AI — Agent Assist (WA Web)",
+  "version": "1.0.0",
+  "description": "RAG-powered CS & Sales reply co-pilot for WhatsApp Web.",
+  "permissions": [
+    "sidePanel",
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://web.whatsapp.com/*",
+    "http://127.0.0.1:8000/*",
+    "http://localhost:8000/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "Open Rabkaera AI Agent Assist"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

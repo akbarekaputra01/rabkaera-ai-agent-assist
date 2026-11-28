@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rabkaera AI — Agent Assist</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 12px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 15px;
+      color: #0f172a;
+    }
+    .badge-brand {
+      font-size: 10px;
+      font-weight: 600;
+      color: #2563eb;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .btn-icon {
+      background: #e2e8f0;
+      border: none;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-icon:hover { background: #cbd5e1; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .settings-box label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      margin-bottom: 4px;
+    }
+    .settings-row {
+      display: flex;
+      gap: 6px;
+    }
+    .input {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #0f172a;
+      outline: none;
+    }
+    .input:focus { border-color: #2563eb; }
+    .btn-dark {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-dark:hover { background: #1e293b; }
+    .context-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .contact-name {
+      font-weight: 700;
+      color: #0f172a;
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .msg-count {
+      font-size: 11px;
+      color: #475569;
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .chat-preview {
+      font-size: 12px;
+      color: #475569;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 10px;
+      max-height: 76px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .btn-primary {
+      width: 100%;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+    .banner {
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .banner-error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .banner-pii { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .banner-note { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .banner-note strong { display: block; margin-bottom: 2px; }
+    .option-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .pill-blue {
+      font-size: 11px;
+      font-weight: 700;
+      color: #2563eb;
+      background: #eff6ff;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .pill-slate {
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+      background: #f1f5f9;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .option-actions { display: flex; gap: 5px; }
+    .btn-insert {
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-insert:hover { background: #15803d; }
+    .btn-copy {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-copy:hover { background: #e2e8f0; }
+    .option-text {
+      font-size: 12.5px;
+      color: #334155;
+      white-space: pre-wrap;
+      line-height: 1.55;
+    }
+    details {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 11.5px;
+      color: #475569;
+    }
+    summary { cursor: pointer; font-weight: 600; color: #334155; }
+    .ref-item {
+      margin-top: 6px;
+      padding: 7px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+    }
+    .ref-item strong { display: block; color: #1e293b; margin-bottom: 2px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">
+      <span>Rabkaera AI</span>
+      <span class="badge-brand">WA Web</span>
+    </div>
+    <button id="btn-toggle-settings" class="btn-icon" type="button">Settings</button>
+  </div>
+
+  <div id="settings-panel" class="card settings-box hidden">
+    <label for="backend-url-input">Backend API URL</label>
+    <div class="settings-row">
+      <input id="backend-url-input" class="input" type="text" placeholder="http://127.0.0.1:8000" />
+      <button id="btn-save-url" class="btn-dark" type="button">Save</button>
+    </div>
+    <div id="settings-status" style="margin-top:6px; font-size:11px; color:#047857;" class="hidden"></div>
+  </div>
+
+  <div class="card">
+    <div class="context-meta">
+      <span id="contact-name" class="contact-name">Ready to read WhatsApp Web</span>
+      <span id="msg-count" class="msg-count">0 messages</span>
+    </div>
+    <div id="chat-preview" class="chat-preview hidden"></div>
+    <button id="btn-generate" class="btn-primary" type="button">Read WA Chat &amp; Generate</button>
+  </div>
+
+  <div id="error-banner" class="banner banner-error hidden"></div>
+  <div id="pii-badge" class="banner banner-pii hidden"></div>
+
+  <div id="admin-note-box" class="banner banner-note hidden">
+    <strong>Admin Note:</strong>
+    <span id="admin-note-text" style="white-space: pre-wrap;"></span>
+  </div>
+
+  <div id="results-area" class="hidden">
+    <div class="card">
+      <div class="option-header">
+        <span class="pill-blue">Option 1 — Friendly</span>
+        <div class="option-actions">
+          <button id="btn-insert-1" class="btn-insert" type="button">Insert to WA</button>
+          <button id="btn-copy-1" class="btn-copy" type="button">Copy</button>
+        </div>
+      </div>
+      <p id="opsi-1-text" class="option-text"></p>
+    </div>
+
+    <div class="card">
+      <div class="option-header">
+        <span class="pill-slate">Option 2 — Concise</span>
+        <div class="option-actions">
+          <button id="btn-insert-2" class="btn-insert" type="button">Insert to WA</button>
+          <button id="btn-copy-2" class="btn-copy" type="button">Copy</button>
+        </div>
+      </div>
+      <p id="opsi-2-text" class="option-text"></p>
+    </div>
+
+    <details>
+      <summary>View Sources &amp; Model</summary>
+      <div id="ref-list" style="margin-top:6px;"></div>
+    </details>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
