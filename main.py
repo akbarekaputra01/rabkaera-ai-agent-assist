@@ -311,6 +311,66 @@ def _save_openwa_store(store: dict[str, dict]) -> None:
 
 
 _openwa_conversations: dict[str, dict] = _load_openwa_store()
+_openwa_contact_cache: dict[str, tuple[str, str, float]] = {}
+
+
+def _clean_display_name(raw: str) -> str:
+    return " ".join((raw or "").split()).strip()
+
+
+def _extract_jid_digits(jid: str) -> str:
+    return (jid or "").split("@")[0].split(":")[0].strip()
+
+
+async def _resolve_openwa_contact(chat_id: str, session_id: str) -> tuple[str, str]:
+    """Resolve WhatsApp contact name and real phone number (especially for @lid JIDs) via OpenWA /chats."""
+    lid_or_digits = _extract_jid_digits(chat_id)
+    cache_key = f"{session_id}::{chat_id}"
+    now = time.time()
+    cached = _openwa_contact_cache.get(cache_key)
+    if cached and (now - cached[2]) < 300:
+        return cached[0], cached[1]
+
+    base_url = os.getenv("OPENWA_BASE_URL", OPENWA_BASE_URL).rstrip("/")
+    api_key = os.getenv("OPENWA_API_KEY", OPENWA_API_KEY).strip()
+    sid = (session_id or os.getenv("OPENWA_SESSION_ID", OPENWA_SESSION_ID)).strip()
+    if not api_key or not sid:
+        return "", ""
+
+    try:
+        async with httpx.AsyncClient(timeout=4) as hc:
+            resp = await hc.get(
+                f"{base_url}/api/sessions/{sid}/chats",
+                headers={"X-API-Key": api_key},
+            )
+        if resp.status_code != 200:
+            return "", ""
+        chats = resp.json()
+        if not isinstance(chats, list):
+            return "", ""
+
+        matched_name, matched_phone = "", ""
+        for ch in chats:
+            if not isinstance(ch, dict):
+                continue
+            cid = (ch.get("id") or "").strip()
+            if not cid:
+                continue
+            cname = _clean_display_name(ch.get("name") or ch.get("pushName") or "")
+            cphone = _extract_jid_digits(ch.get("phone") or "")
+            if not cphone and not cid.endswith("@lid"):
+                cphone = _extract_jid_digits(cid)
+            if cname == _extract_jid_digits(cid):
+                cname = ""
+            _openwa_contact_cache[f"{sid}::{cid}"] = (cname, cphone, now)
+            if cid == chat_id or _extract_jid_digits(cid) == lid_or_digits:
+                matched_name, matched_phone = cname, cphone
+
+        if not matched_name and not matched_phone:
+            _openwa_contact_cache[cache_key] = ("", "", now)
+        return matched_name, matched_phone
+    except Exception:
+        return "", ""
 
 
 def _verify_openwa_signature(raw_body: bytes, signature_header: str, secret: str) -> bool:
@@ -431,18 +491,37 @@ async def openwa_webhook(request: Request):
     ).strip()
 
     msg_id = str(payload.get("id") or f"ow_{int(time.time() * 1000)}")
-    phone = chat_id.split("@")[0]
+    raw_digits = _extract_jid_digits(chat_id)
+    pn_candidate = _extract_jid_digits(
+        str(payload.get("senderPn") or payload.get("phone") or "")
+    )
+    phone = pn_candidate or ("" if chat_id.endswith("@lid") else raw_digits)
     sender_obj = payload.get("sender") if isinstance(payload.get("sender"), dict) else {}
     contact_obj = payload.get("contact") if isinstance(payload.get("contact"), dict) else {}
-    customer_name = (
+    customer_name = _clean_display_name(
         payload.get("pushName")
         or payload.get("notifyName")
         or payload.get("senderName")
+        or payload.get("chatName")
         or sender_obj.get("name")
         or sender_obj.get("pushname")
         or contact_obj.get("name")
-        or phone
-    ).strip() or phone
+        or ""
+    )
+    if customer_name == raw_digits:
+        customer_name = ""
+
+    if chat_id.endswith("@lid") or not phone or not customer_name:
+        resolved_name, resolved_phone = await _resolve_openwa_contact(chat_id, session_id)
+        if not phone and resolved_phone:
+            phone = resolved_phone
+        if not customer_name and resolved_name:
+            customer_name = resolved_name
+
+    if not phone:
+        phone = raw_digits
+    if not customer_name:
+        customer_name = phone
 
     ts_raw = payload.get("timestamp") or body.get("timestamp") or time.time()
     try:
@@ -517,7 +596,10 @@ async def openwa_webhook(request: Request):
             _openwa_conversations[conv_key] = conv
         else:
             conv["session_id"] = session_id or conv.get("session_id") or OPENWA_SESSION_ID
-            if customer_name and customer_name != phone:
+            raw_digits = _extract_jid_digits(chat_id)
+            if phone and phone != raw_digits:
+                conv["phone"] = phone
+            if customer_name and customer_name not in (phone, raw_digits):
                 conv["customer_name"] = customer_name
             conv["updated_at"] = max(conv.get("updated_at", 0), ts_ms)
             conv["last_message"] = text
@@ -544,8 +626,46 @@ async def openwa_webhook(request: Request):
 
 
 @app.get("/api/v1/openwa/conversations")
-def list_openwa_conversations(request: Request):
+async def list_openwa_conversations(request: Request):
     tenant_id = get_tenant_id(request)
+    with _openwa_lock:
+        targets = [
+            (k, c.get("chat_id", ""), c.get("session_id") or OPENWA_SESSION_ID)
+            for k, c in _openwa_conversations.items()
+            if c.get("tenant_id") == tenant_id
+            and (
+                (c.get("chat_id", "").endswith("@lid") and c.get("phone") == _extract_jid_digits(c.get("chat_id", "")))
+                or not c.get("customer_name")
+                or c.get("customer_name") == c.get("phone")
+            )
+        ]
+
+    if targets:
+        updates: dict[str, tuple[str, str]] = {}
+        for conv_key, cid, sid in targets:
+            r_name, r_phone = await _resolve_openwa_contact(cid, sid)
+            if r_name or r_phone:
+                updates[conv_key] = (r_name, r_phone)
+        if updates:
+            with _openwa_lock:
+                changed = False
+                for conv_key, (r_name, r_phone) in updates.items():
+                    conv = _openwa_conversations.get(conv_key)
+                    if not conv:
+                        continue
+                    raw_digits = _extract_jid_digits(conv.get("chat_id", ""))
+                    if r_phone and (not conv.get("phone") or conv.get("phone") == raw_digits):
+                        conv["phone"] = r_phone
+                        changed = True
+                    if r_name and (not conv.get("customer_name") or conv.get("customer_name") in (raw_digits, conv.get("phone"))):
+                        conv["customer_name"] = r_name
+                        changed = True
+                    elif r_phone and conv.get("customer_name") == raw_digits:
+                        conv["customer_name"] = r_phone
+                        changed = True
+                if changed:
+                    _save_openwa_store(_openwa_conversations)
+
     with _openwa_lock:
         convs = [
             c for c in _openwa_conversations.values()

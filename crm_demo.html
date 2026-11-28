@@ -554,7 +554,7 @@
     if (!conv) return;
     const ch = conv.channel || "wa";
     document.getElementById("chat-title").textContent = conv.customer_name || conv.phone || conv.chat_id;
-    let channelDesc = `WhatsApp Live (${conv.chat_id})`;
+    let channelDesc = `WhatsApp Live (${conv.phone || conv.chat_id})`;
     let hintText = "Live WhatsApp thread via OpenWA. Reply from the panel on the right.";
     if (ch === "ig") {
       channelDesc = `Instagram DM Live (${conv.chat_id})`;
@@ -806,7 +806,7 @@
       }
 
       merged.sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
-      const hash = JSON.stringify(merged.map(c => [c.channel || "wa", c.chat_id, c.updated_at, (c.messages || []).length]));
+      const hash = JSON.stringify(merged.map(c => [c.channel || "wa", c.chat_id, c.customer_name || "", c.phone || "", c.updated_at, (c.messages || []).length]));
 
       if (!forceRender && hash === lastLiveHash) return;
       lastLiveHash = hash;
@@ -821,6 +821,9 @@
             activeConv.channel === "email" && activeConv.subject
               ? `${activeConv.customer_name || activeConv.reply_to || activeConv.chat_id} — ${activeConv.subject}`
               : (activeConv.customer_name || activeConv.phone || activeConv.chat_id);
+          if ((activeConv.channel || "wa") === "wa") {
+            document.getElementById("chat-channel").textContent = `WhatsApp Live (${activeConv.phone || activeConv.chat_id})`;
+          }
           renderMessages(activeConv.messages);
         }
       }
