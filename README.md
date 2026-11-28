@@ -10,7 +10,7 @@ RAG-powered Customer Service and Sales reply co-pilot. The system indexes intern
   - **WhatsApp (OpenWA / Baileys)**: Receives real-time messages via webhook and sends replies through the OpenWA REST API.
   - **Instagram DM (Meta Graph API)**: Receives DMs via webhook (`messaging` and `changes`) and sends replies through the Graph API.
   - **Email (IMAP & SMTP)**: Background IMAP poller for incoming emails with automatic per-sender and per-subject/thread ticket separation (`In-Reply-To` and `References`).
-  - **Chatwoot Webhook**: `/api/v1/omnichannel/webhook` endpoint with optional automatic private-note delivery back to Chatwoot.
+  - **Generic Omnichannel Webhook**: `/api/v1/omnichannel/webhook` endpoint accepting JSON payloads (`channel`, `customer_name`, `message`, `history`) for external CRM integration or demo simulation.
 - **Multi-Tenant Isolation**: Isolates ChromaDB collections and document storage per tenant via the `X-API-Key` header or `?api_key=...` query parameter (mapped in `tenants.json`).
 
 ## Project Structure

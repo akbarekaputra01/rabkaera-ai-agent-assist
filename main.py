@@ -88,30 +88,6 @@ def get_tenant_id(request: Request) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Chatwoot async helper
-# ---------------------------------------------------------------------------
-
-CHATWOOT_BASE_URL = os.getenv("CHATWOOT_BASE_URL", "").rstrip("/")
-CHATWOOT_API_TOKEN = os.getenv("CHATWOOT_API_TOKEN", "")
-CHATWOOT_ACCOUNT_ID = os.getenv("CHATWOOT_ACCOUNT_ID", "1")
-
-
-async def _send_chatwoot_private_note(conversation_id: int, content: str) -> bool:
-    """Send a whisper note to Chatwoot as a private note (async, non-blocking)."""
-    if not CHATWOOT_BASE_URL or not CHATWOOT_API_TOKEN:
-        return False
-    try:
-        url = f"{CHATWOOT_BASE_URL}/api/v1/accounts/{CHATWOOT_ACCOUNT_ID}/conversations/{conversation_id}/messages"
-        headers = {"api_access_token": CHATWOOT_API_TOKEN, "Content-Type": "application/json"}
-        payload = {"content": content, "message_type": "outgoing", "private": True}
-        async with httpx.AsyncClient(timeout=10) as hc:
-            resp = await hc.post(url, json=payload, headers=headers)
-            return resp.status_code in (200, 201)
-    except Exception:
-        return False
-
-
-# ---------------------------------------------------------------------------
 # Pydantic Models
 # ---------------------------------------------------------------------------
 
@@ -131,17 +107,11 @@ class ManualTextRequest(BaseModel):
 
 
 class OmnichannelWebhookRequest(BaseModel):
-    # Generic format
     channel: Optional[str] = None
     customer_name: Optional[str] = None
     message: Optional[str] = None
-    history: Optional[list[HistoryMessage]] = []
-    # Chatwoot format
-    event: Optional[str] = None
-    message_type: Optional[str] = None
     content: Optional[str] = None
-    conversation: Optional[dict] = None
-    contact: Optional[dict] = None
+    history: Optional[list[HistoryMessage]] = []
 
 
 # ---------------------------------------------------------------------------
@@ -259,7 +229,7 @@ def tenant_info(request: Request):
 
 
 # ---------------------------------------------------------------------------
-# Routes — Enterprise: Omnichannel Webhook (Chatwoot & Generic)
+# Routes — Enterprise: Generic Omnichannel Webhook
 # ---------------------------------------------------------------------------
 
 @app.post("/api/v1/omnichannel/webhook")
@@ -271,20 +241,10 @@ async def omnichannel_webhook(request: Request):
     except Exception:
         raise HTTPException(status_code=400, detail="Request body must be valid JSON.")
 
-    chatwoot_conv_id = None
-    if body.get("event") == "message_created" and body.get("message_type") == "incoming":
-        content = (body.get("content") or "").strip()
-        contact = body.get("contact") or {}
-        conversation = body.get("conversation") or {}
-        customer_name = contact.get("name", "Customer")
-        channel = conversation.get("channel", "chatwoot")
-        chatwoot_conv_id = conversation.get("id")
-        history_raw = []
-    else:
-        content = (body.get("message") or body.get("content") or "").strip()
-        customer_name = body.get("customer_name", "Customer")
-        channel = body.get("channel", "generic")
-        history_raw = body.get("history", [])
+    content = (body.get("message") or body.get("content") or "").strip()
+    customer_name = body.get("customer_name", "Customer")
+    channel = body.get("channel", "generic")
+    history_raw = body.get("history", [])
 
     if not content:
         raise HTTPException(status_code=400, detail="Field 'message' or 'content' cannot be empty.")
@@ -303,25 +263,10 @@ async def omnichannel_webhook(request: Request):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-    opsi_1 = result.get("opsi_1", "")
-    opsi_2 = result.get("opsi_2", "")
-
-    whisper_text = (
-        f"Whisper AI — {channel.upper()} | Customer: {customer_name}\n\n"
-        f"[Option 1]\n{opsi_1}\n\n"
-        f"[Option 2]\n{opsi_2}"
-    )
-    if result.get("catatan_admin"):
-        whisper_text += f"\n\nAdmin Note: {result['catatan_admin']}"
-
-    chatwoot_sent = False
-    if chatwoot_conv_id:
-        chatwoot_sent = await _send_chatwoot_private_note(chatwoot_conv_id, whisper_text)
-
     return {
         "whisper_note": {
-            "opsi_1": opsi_1,
-            "opsi_2": opsi_2,
+            "opsi_1": result.get("opsi_1", ""),
+            "opsi_2": result.get("opsi_2", ""),
         },
         "catatan_admin": result.get("catatan_admin", ""),
         "pii_masked": result.get("pii_masked", 0),
@@ -330,7 +275,6 @@ async def omnichannel_webhook(request: Request):
         "model": result.get("model", "-"),
         "channel": channel,
         "customer_name": customer_name,
-        "chatwoot_note_sent": chatwoot_sent,
     }
 
 
